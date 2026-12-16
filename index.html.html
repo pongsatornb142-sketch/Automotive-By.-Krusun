@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>ENGINE LAB</title>
+<meta name="claude:search" content="ENGINE LAB คือเว็บจำลองเครื่องยนต์สี่จังหวะเพื่อการศึกษา ปรับ Bore Stroke จำนวนสูบ อัตราส่วนกำลังอัด ดูลูกสูบ TDC BDC สูตรคำนวณปริมาตรกระบอกสูบ และทำโจทย์ฝึกหัดสำหรับ ปวช. Educational engine simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#475569;--bd:#cbd5e1;--ac:#2563eb;--ok:#15803d;--no:#b91c1c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1120;--card:#162033;--tx:#e2e8f0;--mu:#94a3b8;--bd:#2b3a55;--ac:#60a5fa;--ok:#4ade80;--no:#f87171}}
+:root[data-theme="dark"]{--bg:#0b1120;--card:#162033;--tx:#e2e8f0;--mu:#94a3b8;--bd:#2b3a55;--ac:#60a5fa;--ok:#4ade80;--no:#f87171}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Noto Sans Thai",sans-serif;padding:12px}
+h1{margin:0;font-size:22px;letter-spacing:1px}h2{font-size:16px;margin:0 0 8px}
+.sub{color:var(--mu);font-size:12px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1}
+button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 10px;font:inherit;font-weight:600;cursor:pointer}
+button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#sl{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+label{display:block;font-size:13px}label input{width:100%}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:820px){.grid{grid-template-columns:auto auto 1fr;align-items:start}}
+canvas{max-width:100%;height:auto;background:#0f172a;border-radius:10px;display:block;margin:auto}
+.ro{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}
+.ro div{background:var(--bg);padding:6px 8px;border-radius:8px}.ro b{display:block;font-size:15px}
+.trk{position:relative;height:26px;margin:14px 6px 4px;background:linear-gradient(90deg,#64748b,#334155);border-radius:6px}
+#mk{position:absolute;top:-4px;width:6px;height:34px;background:#facc15;border-radius:3px;transform:translateX(-3px)}
+.trl{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#ca8a04}
+.step{border-left:3px solid var(--ac);padding:2px 10px;margin:10px 0}.step small{color:var(--mu)}
+.fin{background:var(--ac);color:#fff;border-radius:10px;padding:10px;font-weight:700;font-size:16px}
+.fl{animation:fl 1.3s;border-radius:3px;padding:0 2px}
+@keyframes fl{from{background:#facc15;color:#000}to{background:transparent}}
+.hide{display:none!important}
+input[type=text]{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.note{font-size:12px;color:var(--mu)}
+:root:root:root{--bg:#eaf6ff;--card:#ffffff;--tx:#0f172a;--mu:#475569;--bd:#bae6fd;--ac:#0ea5e9;--ok:#15803d;--no:#b91c1c}
+body{background:linear-gradient(#dff2ff,#f7fbff) fixed}.card{box-shadow:0 2px 10px rgba(14,165,233,.15)}
+canvas{background:#e0f2fe}.trk{background:linear-gradient(90deg,#7dd3fc,#fde68a)}#mk{background:#ef4444}
+@media(min-width:820px){.grid{grid-template-columns:1fr}}@media(min-width:1180px){.grid{grid-template-columns:auto auto 1fr}}
+</style></head><body>
+<h1>⚙️ ENGINE LAB</h1>
+<div class="sub">Educational Simulation — ไม่ใช่การจำลองพลศาสตร์เครื่องยนต์ระดับโรงงาน</div>
+<div class="tabs">
+<button data-m="sim" class="on">SIMULATION</button><button data-m="calc">CALCULATION</button><button data-m="chal">CHALLENGE</button></div>
+
+<div id="ctl" class="card"><div id="sl"></div>
+<div class="note" style="margin-top:6px">CR = (Vs+Vc)/Vc เป็นอัตราส่วนปริมาตร ≠ AFR = มวลอากาศ : มวลน้ำมัน (สองค่านี้แยกกัน)</div></div>
+
+<div id="vsim"><div class="grid">
+<div class="card"><h2>Side Plane 3D ผ่าครึ่ง · ลากเพื่อหมุนภาพ (1080p)</h2><canvas id="cs" width="340" height="444"></canvas></div>
+<div class="card"><h2>Top Plane 3D</h2><canvas id="ct" width="200" height="222"></canvas></div>
+<div class="card">
+<div class="bar"><button class="pri" id="bS">START</button><button id="bP">PAUSE</button><button id="bR">RESET</button></div>
+<div class="bar"><button id="bT">TDC</button><button id="bB">BDC</button></div>
+<div class="trl"><span>TDC</span><span>Piston Position Indicator</span><span>BDC</span></div>
+<div class="trk"><div id="mk"></div></div>
+<div class="ro" style="margin-top:8px">
+<div>จังหวะ / Stroke<b id="rS"></b></div><div>มุมเพลาข้อเหวี่ยง<b id="rA"></b></div>
+<div>ตำแหน่งลูกสูบ<b id="rX"></b></div><div>ปริมาตรในกระบอกสูบ<b id="rV"></b></div></div>
+<div id="rT" class="note" style="margin-top:8px"></div><div id="rW" style="color:var(--no);font-weight:700;font-size:13px;margin-top:6px"></div>
+<div class="note" style="margin-top:8px">สี: ฟ้า=อากาศ · ส้ม=น้ำมัน · แดง=เผาไหม้ · เทา=โลหะ · เหลือง=เส้นบอกขนาด</div>
+</div></div></div>
+
+<div id="vcalc" class="hide card"><h2>MATHEMATICAL WORKSPACE</h2>
+<button id="bW">Hide Calculation</button><div id="ws"></div></div>
+
+<div id="vchal" class="hide card"><h2>CHALLENGE MODE</h2>
+<div class="bar"><button class="pri" id="cRand">RANDOM QUESTION</button><button id="cNext">NEXT QUESTION</button></div>
+<div class="fin" id="sc" style="margin-bottom:10px"></div>
+<div id="qt" style="font-weight:600"></div>
+<div style="margin:8px 0"><input type="text" id="ans" inputmode="decimal" placeholder="คำตอบ / Answer"></div>
+<div class="bar"><button class="pri" id="cChk">CHECK ANSWER</button><button id="cSol">SHOW SOLUTION</button></div>
+<div id="fb"></div><div id="sol"></div></div>
+
+<script>
+const $=i=>document.getElementById(i),P=Math.PI,f=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const S={D:86,L:86,N:4,CR:10,AFR:14.7,spd:1};
+const SL=[['D','Bore / กระบอกสูบ','mm',50,110,1],['L','Stroke / ช่วงชัก','mm',50,110,1],['N','Cylinders / จำนวนสูบ','',1,8,1],['CR','Compression Ratio',': 1',6,14,.1],['AFR','Air-Fuel Ratio',': 1',10,18,.1],['spd','Speed / ความเร็วจำลอง','×',.25,3,.25]];
+let mode='sim';
+$('sl').innerHTML=SL.map(([k,t,u,a,b,s])=>`<label id="r_${k}"><span>${t}: <b id="v_${k}"></b> ${u}</span><input type="range" id="i_${k}" min="${a}" max="${b}" step="${s}" value="${S[k]}"></label>`).join('');
+SL.forEach(([k])=>$('i_'+k).oninput=e=>{S[k]=+e.target.value;upd()});
+function C(){const A=P/4*S.D*S.D,Vs=A*S.L,Vc=Vs/(S.CR-1);return{A,Vs,Vc,Vmax:Vs+Vc,tot:Vs*S.N}}
+let prev={};
+function h(k,v,u,d=2){const s=f(v,d),c=prev[k]!==undefined&&prev[k]!==s;prev[k]=s;return `<b class="${c?'fl':''}">${s}</b>${u?' '+u:''}`}
+function ws(){const c=C();$('ws').innerHTML=`
+<div class="step"><b>กำหนดให้ / Given</b><br>Bore D = ${h('D',S.D,'mm',0)} · Stroke L = ${h('L',S.L,'mm',0)} · จำนวนสูบ N = ${h('N',S.N,'',0)} · CR = ${h('CR',S.CR,': 1',1)}</div>
+<div class="step"><b>ขั้นตอนที่ 1 พื้นที่หน้าตัดกระบอกสูบ</b> <small>Cross-section area</small><br>A = π/4 × D²<br>A = 3.14159/4 × ${h('D2',S.D*S.D,'',0)}<br>A = ${h('A',c.A,'mm²')}</div>
+<div class="step"><b>ขั้นตอนที่ 2 ปริมาตรกระบอกสูบต่อสูบ</b> <small>Swept volume per cylinder</small><br>Vs = A × L<br>Vs = ${h('A2',c.A,'')} × ${h('L2',S.L,'',0)}<br>Vs = ${h('Vs',c.Vs,'mm³')}<br>Vs = ${h('Vsc',c.Vs/1000,'cc')} <small>(1 cc = 1,000 mm³)</small></div>
+<div class="step"><b>ขั้นตอนที่ 3 ปริมาตรกระบอกสูบรวม</b> <small>Total displacement</small><br>Vtotal = Vs × N<br>Vtotal = ${h('Vs2',c.Vs/1000,'')} × ${h('N2',S.N,'',0)}<br>Vtotal = ${h('tot',c.tot/1000,'cc')}</div>
+<div class="step"><b>ขั้นตอนที่ 4 ปริมาตรห้องเผาไหม้</b> <small>Clearance volume</small><br>Vc = Vs / (CR − 1)<br>Vc = ${h('Vs3',c.Vs/1000,'')} / (${h('CR2',S.CR,'',1)} − 1)<br>Vc = ${h('Vc',c.Vc/1000,'cc')}</div>
+<div class="step"><b>ขั้นตอนที่ 5 ปริมาตรสูงสุดที่ BDC</b> <small>Max volume</small><br>Vmax = Vs + Vc = ${h('Vs4',c.Vs/1000,'')} + ${h('Vc2',c.Vc/1000,'')} = ${h('Vm',c.Vmax/1000,'cc')}</div>
+<div class="step"><b>ขั้นตอนที่ 6 ตรวจสอบ Compression Ratio</b><br>CR = (Vs + Vc) / Vc = ${h('Vm2',c.Vmax/1000,'')} / ${h('Vc3',c.Vc/1000,'')} = ${h('CR3',c.Vmax/c.Vc,': 1')}</div>
+<div class="fin">คำตอบ: ความจุเครื่องยนต์รวม = ${f(c.tot/1000)} cc (${f(c.tot/1e6,3)} ลิตร) · ต่อสูบ ${f(c.Vs/1000)} cc</div>
+<div class="note" style="margin-top:6px">คำนวณจาก π เต็มค่า ไม่ปัดเศษระหว่างขั้นตอน</div>`}
+$('bW').onclick=()=>{const g=$('ws');g.classList.toggle('hide');$('bW').textContent=g.classList.contains('hide')?'Show Calculation':'Hide Calculation'};
+
+/* ---------- simulation ---------- */
+const cs=$('cs'),cx=cs.getContext('2d'),ct=$('ct'),tx=ct.getContext('2d');
+let phi=0,run=false,goal=null,hold=null,last=0;
+function arr(c,x1,y1,x2,y2){const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();[[x2,y2,a],[x1,y1,a+P]].forEach(([x,y,t])=>{c.beginPath();c.moveTo(x,y);c.lineTo(x-8*Math.cos(t-.4),y-8*Math.sin(t-.4));c.lineTo(x-8*Math.cos(t+.4),y-8*Math.sin(t+.4));c.fill()})}
+function mix(a,b,t){return a.map((v,i)=>Math.round(v+(b[i]-v)*t))}
+const BL=[59,130,246],OR=[249,115,22];
+function geo(){const r=S.L/2,l=1.5*S.L,th=(phi%360)*P/180,hh=r*Math.cos(th)+Math.sqrt(l*l-r*r*Math.sin(th)**2);return{r,l,th,x:r+l-hh,hh,hc:S.L/(S.CR-1)}}
+function draw(){
+ const g=geo(),s=1.1,x0=150,hy=58,w=S.D*s,c=cx,ph=phi%720;
+ const topY=hy+(g.hc+g.x)*s,cyY=hy+(g.hc+25+g.l+g.r)*s,pY=cyY-g.hh*s;
+ c.clearRect(0,0,340,444);c.fillStyle='#0f172a';c.fillRect(0,0,340,444);
+ const bot=hy+(g.hc+S.L+30)*s;
+ c.fillStyle='#64748b';c.fillRect(x0-w/2-12,hy-12,w+24,bot-hy+12);
+ c.fillStyle='#0f172a';c.fillRect(x0-w/2,hy,w,bot-hy);
+ // ports
+ const ia=ph<180,ea=ph>=540;
+ c.fillStyle=ia?'#3b82f6':'#475569';c.fillRect(x0-w/2+4,hy-30,12,18);
+ c.fillStyle=ea?'#9ca3af':'#475569';c.fillRect(x0+w/2-16,hy-30,12,18);
+ c.fillStyle='#cbd5e1';c.fillRect(x0-3,hy-18,6,8);
+ // chamber gas
+ let col;
+ if(ph<180)col=BL.concat(.55);
+ else if(ph<360){const t=(ph-180)/180,rich=Math.min(1,Math.max(0,(18-S.AFR)/8));col=mix(BL,OR,t*(.3+.6*rich)).concat(.6)}
+ else if(ph<540){const t=(ph-360)/180;col=[239,68,68,.95-.55*t]}
+ else col=[148,163,184,.4];
+ c.fillStyle=`rgba(${col[0]},${col[1]},${col[2]},${col[3]})`;c.fillRect(x0-w/2,hy,w,topY-hy);
+ if(ph>=358&&ph<372){c.fillStyle='#fde047';c.beginPath();c.arc(x0,hy+3,7,0,7);c.fill()}
+ // piston
+ c.fillStyle='#94a3b8';c.fillRect(x0-w/2+1,topY,w-2,30*s);
+ c.fillStyle='#475569';[6,12].forEach(o=>c.fillRect(x0-w/2+1,topY+o*s,w-2,2));
+ // rod, crank
+ const px=x0+g.r*s*Math.sin(g.th),py=cyY-g.r*s*Math.cos(g.th);
+ c.strokeStyle='#94a3b8';c.lineWidth=7;c.beginPath();c.moveTo(x0,pY);c.lineTo(px,py);c.stroke();
+ c.lineWidth=2;c.strokeStyle='#64748b';c.beginPath();c.arc(x0,cyY,g.r*s,0,7);c.stroke();
+ c.fillStyle='#cbd5e1';[[x0,pY,5],[px,py,6],[x0,cyY,4]].forEach(([a,b,r])=>{c.beginPath();c.arc(a,b,r,0,7);c.fill()});
+ // dimensions (yellow)
+ c.strokeStyle=c.fillStyle='#facc15';c.lineWidth=1.5;c.font='bold 12px sans-serif';c.textAlign='center';
+ arr(c,x0-w/2,hy-38,x0+w/2,hy-38);c.fillText('Bore '+S.D+' mm',x0,hy-43);
+ const yT=hy+g.hc*s,yB=hy+(g.hc+S.L)*s,xd=x0+w/2+34;
+ c.setLineDash([5,4]);[yT,yB].forEach(y=>{c.beginPath();c.moveTo(x0-w/2-12,y);c.lineTo(xd+6,y);c.stroke()});c.setLineDash([]);
+ arr(c,xd,yT,xd,yB);c.textAlign='left';c.fillText('Stroke',xd+8,(yT+yB)/2-2);c.fillText(S.L+' mm',xd+8,(yT+yB)/2+12);
+ c.fillText('TDC',4,yT-3);c.fillText('BDC',4,yB-3);
+ // direction arrow
+ const dn=(ph<180)||(ph>=360&&ph<540);c.strokeStyle=c.fillStyle='#f8fafc';c.lineWidth=3;
+ const ay=topY+15*s;c.beginPath();c.moveTo(56,ay-(dn?-18:18));c.lineTo(56,ay+(dn?-18:18)+(dn?0:0));c.stroke();
+ const hy2=ay+(dn?20:-20);c.beginPath();c.moveTo(56,hy2);c.lineTo(48,hy2+(dn?-10:10));c.lineTo(64,hy2+(dn?-10:10));c.fill();
+ if(hold==='TDC'&&goal===null&&g.x<.3){c.strokeStyle='#facc15';c.lineWidth=3;c.strokeRect(x0-w/2,hy,w,topY-hy+2);c.fillStyle='#facc15';c.textAlign='center';c.fillText('ห้องเผาไหม้ = Clearance Volume',x0,hy-60)}
+ // readouts
+ const cc=C(),V=(cc.Vc+cc.A*g.x)/1000,nm=[['INTAKE','ดูด'],['COMPRESSION','อัด'],['POWER','ระเบิด'],['EXHAUST','คาย']][Math.floor(ph/180)%4];
+ $('rS').textContent=nm[0]+' / '+nm[1];$('rA').textContent=f(ph,0)+'° / 720°';
+ $('rX').textContent=f(g.x,1)+' mm จาก TDC';$('rV').textContent=f(V)+' cc/สูบ';
+ $('mk').style.left=(g.x/S.L*100)+'%';
+ const atT=g.x<.05,atB=g.x>S.L-.05;
+ $('rT').textContent=atT?`TDC: ตำแหน่ง 0 mm · V = Clearance Volume = ${f(cc.Vc/1000)} cc`:atB?`BDC: ระยะ = Stroke = ${S.L} mm · V = Vs + Vc = ${f(cc.Vmax/1000)} cc`:`Vc = ${f(cc.Vc/1000)} cc · Vs = ${f(cc.Vs/1000)} cc · CR = ${f(S.CR,1)}:1 · AFR = ${f(S.AFR,1)}:1`}
+function drawTop(){const t=tx,k=1.6,r=S.D/2*k;t.clearRect(0,0,200,222);t.fillStyle='#0f172a';t.fillRect(0,0,200,222);
+ t.fillStyle='#64748b';t.fillRect(4,4,192,192);t.fillStyle='#94a3b8';t.beginPath();t.arc(100,100,r+4,0,7);t.fill();
+ t.fillStyle='#cbd5e1';t.beginPath();t.arc(100,100,r,0,7);t.fill();
+ const vr=r*.2;[[100-r*.45,100-r*.35,'#3b82f6'],[100-r*.45,100+r*.35,'#3b82f6'],[100+r*.45,100-r*.35,'#6b7280'],[100+r*.45,100+r*.35,'#6b7280']].forEach(([a,b,col])=>{t.fillStyle=col;t.beginPath();t.arc(a,b,vr,0,7);t.fill()});
+ t.fillStyle='#ef4444';t.beginPath();t.arc(100,100,4,0,7);t.fill();
+ t.strokeStyle=t.fillStyle='#facc15';t.lineWidth=1.5;t.font='bold 12px sans-serif';t.textAlign='center';arr(t,100-r,206,100+r,206);t.fillText('Bore = '+S.D+' mm',100,219);
+ t.font='10px sans-serif';t.fillStyle='#e2e8f0';t.fillText('ฟ้า=ไอดี  เทา=ไอเสีย',100,16)}
+function loop(tm){const dt=Math.min(.05,(tm-last)/1000||0);last=tm;
+ if(goal!==null){const st=360*dt;if(goal-phi<=st){phi=goal%720;goal=null}else phi+=st}else if(run&&(S.thr===undefined||S.thr>0))phi=(phi+90*S.spd*dt)%720;
+ if(mode==='sim')draw();requestAnimationFrame(loop)}
+$('bS').onclick=()=>{run=true;goal=null;hold=null};
+$('bP').onclick=()=>{run=false;goal=null;hold=null};
+$('bR').onclick=()=>{phi=0;run=false;goal=null;hold=null};
+function go(t){run=false;hold=t;goal=t==='TDC'?Math.ceil(phi/360-1e-9)*360:Math.ceil((phi-180)/360-1e-9)*360+180}
+$('bT').onclick=()=>go('TDC');$('bB').onclick=()=>go('BDC');
+
+/* ---------- challenge ---------- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rnd(0,a.length-1)];
+let q=null,sc=0,att=0;
+function gen(t){let o={t};
+ if(t===1){const D=rnd(55,100),L=rnd(55,105),N=pick([2,3,4,6,8]),A=P/4*D*D,Vs=A*L;o.txt=`โจทย์ที่ 1: เครื่องยนต์ Bore = ${D} mm, Stroke = ${L} mm, จำนวน ${N} สูบ จงหาความจุเครื่องยนต์รวม (cc)`;o.ans=Vs*N/1000;o.u='cc';
+  o.sol=`A = π/4 × ${D}² = ${f(A)} mm²<br>Vs = A × L = ${f(A)} × ${L} = ${f(Vs)} mm³ = ${f(Vs/1000)} cc<br>Vtotal = Vs × N = ${f(Vs/1000)} × ${N} = ${f(o.ans)} cc`}
+ if(t===2){const N=pick([2,3,4,6]),T=rnd(1000,5000);o.txt=`โจทย์ที่ 2: เครื่องยนต์ ${N} สูบ มีความจุรวม ${T} cc จงหาปริมาตรกระบอกสูบต่อสูบ (cc)`;o.ans=T/N;o.u='cc';o.sol=`Vs = Vtotal ÷ N = ${T} ÷ ${N} = ${f(o.ans)} cc`}
+ if(t===3){const D=rnd(55,100),A=P/4*D*D,Vs=Math.round(A*rnd(55,105)/100)/10;o.txt=`โจทย์ที่ 3: Bore = ${D} mm ปริมาตรต่อสูบ = ${f(Vs,1)} cc จงหา Stroke (mm)`;o.ans=Vs*1000/A;o.u='mm';
+  o.sol=`A = π/4 × ${D}² = ${f(A)} mm²<br>Vs = ${f(Vs,1)} cc = ${f(Vs*1000,0)} mm³<br>L = Vs ÷ A = ${f(Vs*1000,0)} ÷ ${f(A)} = ${f(o.ans)} mm`}
+ if(t===4){const Vc=rnd(30,65),Vs=Math.round(Vc*(rnd(80,125)/10-1));o.txt=`โจทย์ที่ 4: Swept Volume = ${Vs} cc, Clearance Volume = ${Vc} cc จงหา Compression Ratio (: 1)`;o.ans=(Vs+Vc)/Vc;o.u=': 1';o.sol=`CR = (Vs + Vc) ÷ Vc = (${Vs} + ${Vc}) ÷ ${Vc} = ${f(o.ans)} : 1`}
+ o.done=false;return o}
+function show(){$('qt').textContent=q.txt+'  [หน่วย: '+q.u+']';$('ans').value='';$('fb').innerHTML='';$('sol').innerHTML='';$('sc').textContent=`คะแนนสะสม / Score: ${sc} / ${att}`}
+function solve(){$('sol').innerHTML=`<div class="step"><b>วิธีทำ / Solution</b><br>${q.sol}</div><div class="fin">คำตอบ = ${f(q.ans)} ${q.u}</div>`}
+$('cRand').onclick=()=>{q=gen(rnd(1,4));show()};
+$('cNext').onclick=()=>{q=gen(q.t%4+1);show()};
+$('cChk').onclick=()=>{let s=$('ans').value.replace(/\s/g,'');s=s.includes(',')&&s.includes('.')?s.replace(/,/g,''):s.replace(',','.');const u=parseFloat(s);
+ if(isNaN(u)){$('fb').innerHTML='<b style="color:var(--no)">กรุณากรอกตัวเลข</b>';return}
+ const ok=Math.abs(u-q.ans)<=Math.max(.005*q.ans,.02);
+ if(!q.done){q.done=true;att++;if(ok)sc++}
+ $('sc').textContent=`คะแนนสะสม / Score: ${sc} / ${att}`;
+ $('fb').innerHTML=ok?'<b style="color:var(--ok)">✔ ถูกต้อง (ยอมรับค่าคลาดเคลื่อนจากการปัดเศษ)</b>':`<b style="color:var(--no)">✘ ยังไม่ถูก — คำตอบที่ถูกคือ ${f(q.ans)} ${q.u}</b>`;solve()};
+$('cSol').onclick=()=>{if(!q.done){q.done=true;att++;$('sc').textContent=`คะแนนสะสม / Score: ${sc} / ${att}`}solve()};
+
+/* ---------- mode & init ---------- */
+function setM(m){mode=m;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ $('ctl').classList.toggle('hide',m==='chal');$('vsim').classList.toggle('hide',m!=='sim');$('vcalc').classList.toggle('hide',m!=='calc');$('vchal').classList.toggle('hide',m!=='chal');$('r_spd').classList.toggle('hide',m!=='sim');if(m==='sim')draw()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setM(b.dataset.m));
+function upd(){SL.forEach(([k])=>$('v_'+k).textContent=(k==='CR'||k==='AFR')?S[k].toFixed(1):S[k]);ws();drawTop();if(mode==='sim')draw()}
+q=gen(1);show();upd();setM('sim');requestAnimationFrame(loop);
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+if(window.THREE){(function(){
+const W=480,H=620,K=1080/H,TW=200,TH=222;
+const mkWrap=(cv,w)=>{const d=document.createElement('div');d.style.cssText='position:relative;width:'+w+'px;max-width:100%;margin:auto;touch-action:none';cv.parentNode.insertBefore(d,cv);return d};
+const w1=mkWrap(cs,W),w2=mkWrap(ct,TW);w1.style.cursor='grab';
+function rend(w,wd,ht,cv,q){const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(q);r.setSize(wd,ht,false);const e=r.domElement;e.style.cssText='display:block;width:100%;height:auto;border-radius:10px';w.appendChild(e);w.appendChild(cv);cv.width=wd*q;cv.height=ht*q;cv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;pointer-events:none;border-radius:10px';return r}
+const R1=rend(w1,W,H,cs,K),R2=rend(w2,TW,TH,ct,3);
+const scn=new THREE.Scene();scn.background=new THREE.Color(0xe0f2fe);
+scn.add(new THREE.AmbientLight(0xffffff,.75));
+const d1=new THREE.DirectionalLight(0xffffff,.75);d1.position.set(200,300,400);scn.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,.35);d2.position.set(-300,100,-200);scn.add(d2);
+const cam=new THREE.PerspectiveCamera(38,W/H,1,4000);let az=.5,el=.2,dist=900;
+function setCam(){const ty=-80,tx0=25;cam.position.set(tx0+dist*Math.sin(az)*Math.cos(el),ty+dist*Math.sin(el),dist*Math.cos(az)*Math.cos(el));cam.lookAt(tx0,ty,0);cam.updateMatrixWorld()}
+const cam2=new THREE.OrthographicCamera(-62.5,62.5,62.5,-76.25,1,1000);cam2.position.set(0,300,0);cam2.up.set(0,0,-1);cam2.lookAt(0,0,0);
+const mat=(c,o)=>new THREE.MeshPhongMaterial(Object.assign({color:c,shininess:80},o||{}));
+const mk=(g,c,o)=>{const m=new THREE.Mesh(g,c.isMaterial?c:mat(c,o));scn.add(m);return m};
+const CY=new THREE.CylinderGeometry(1,1,1,40),HG=new THREE.CylinderGeometry(1,1,1,28,1,true,Math.PI/2,Math.PI),HS=new THREE.SphereGeometry(1,20,14,Math.PI,Math.PI),BX=new THREE.BoxGeometry(1,1,1),PL=new THREE.PlaneGeometry(1,1),CN=new THREE.CylinderGeometry(.25,1,1,24);
+const DS=THREE.DoubleSide,pm=mat(0xaeb8c6,{side:DS}),em=mat(0x8b95a5,{side:DS});
+// block (half cut) + cut faces
+const blk=mk(BX,0x3f9fd0);let bkey='';
+const cutL=mk(PL,0xa5dcf5),cutR=mk(PL,0xa5dcf5);
+const gas=mk(CY,0x3b82f6,{transparent:true,opacity:.55,depthWrite:false});
+const pg=new THREE.Group();scn.add(pg);const pis=new THREE.Mesh(CY,mat(0x4b5563));pg.add(pis);const rgs=[9,4,-1].map(y=>{const m=new THREE.Mesh(CY,mat(0xe5e7eb));pg.add(m);m.userData=y;return m});const pdec=new THREE.Mesh(CY,mat(0xe5e7eb));pdec.rotation.x=Math.PI/2;pg.add(pdec);const pdc=new THREE.Mesh(CY,mat(0x6b7280));pdc.rotation.x=Math.PI/2;pg.add(pdc);
+const head=mk(BX,0x7dd3fc,{transparent:true,opacity:.5,depthWrite:false}),plug=mk(CY,0x9ca3af),nut=mk(CY,0x6b7280);
+const vsI=mk(CY,0x64748b),vdI=mk(CN,0x64748b),vsE=mk(CY,0x64748b),vdE=mk(CN,0x64748b),capI=mk(CY,0x9ca3af),capE=mk(CY,0x9ca3af);
+const pI=[0,1,2,3].map(()=>mk(HG,pm)),pE=[0,1,2,3].map(()=>mk(HG,em));
+const eI=[0,1].map(()=>mk(HS,pm)),eE=[0,1,2].map(()=>mk(HS,em));
+const plate=mk(CY,0x475569),shaft=mk(CY,0x334155);shaft.rotation.x=Math.PI/2;
+// air filter (half cut housing + pleated element)
+const fg=new THREE.Group();scn.add(fg);
+const fp=(sx,sy,sz,x,y,z,c)=>{const m=new THREE.Mesh(BX,mat(c));m.scale.set(sx,sy,sz);m.position.set(x,y,z);fg.add(m)};
+fp(70,3,34,0,3,-17,0x94a3b8);fp(70,3,34,0,53,-17,0x94a3b8);fp(70,50,3,0,28,-34,0x94a3b8);fp(3,50,34,-35,28,-17,0x94a3b8);fp(3,50,34,35,28,-17,0x94a3b8);
+for(let i=0;i<9;i++)fp(1.4,40,28,-28+i*7,28,-18,0xbae6fd);
+const rod=mk(CY,0x6b7280),disc=mk(CY,0xf1f5f9),cpin=mk(CY,0x4b5563),ppin=mk(CY,0x64748b);const cws=new THREE.Shape();cws.moveTo(1,0);cws.absarc(0,0,1,0,Math.PI,false);cws.closePath();const cwt=mk(new THREE.ExtrudeGeometry(cws,{depth:16,bevelEnabled:false,curveSegments:32}),0x4b5563);const cjr=mk(CY,0xe5e7eb);cjr.rotation.x=Math.PI/2;
+disc.rotation.x=cpin.rotation.x=ppin.rotation.x=Math.PI/2;
+const flame=mk(new THREE.SphereGeometry(1,16,12),0xef4444,{transparent:true,opacity:.7,emissive:0xff3300,depthWrite:false});
+const hl=mk(new THREE.CylinderGeometry(1,1,1,24,1,true),0xfacc15,{wireframe:true});
+const mkP=(n,c)=>[...Array(n)].map(()=>mk(new THREE.SphereGeometry(1,10,8),c,{transparent:true,opacity:.9}));
+const paI=mkP(9,0x38bdf8),paE=mkP(9,0x9ca3af);
+function link(m,ax,ay,bx,by,rad){m.position.set((ax+bx)/2,(ay+by)/2,0);m.rotation.z=Math.atan2(-(bx-ax),by-ay);m.scale.set(rad,Math.hypot(bx-ax,by-ay),rad)}
+function along(p,s){let t=0;const sg=[];for(let i=0;i<p.length-1;i++){const d=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]);sg.push(d);t+=d}s=((s%t)+t)%t;for(let i=0;i<sg.length;i++){if(s<=sg[i]){const k=s/sg[i];return[p[i][0]+(p[i+1][0]-p[i][0])*k,p[i][1]+(p[i+1][1]-p[i][1])*k]}s-=sg[i]}return p[0]}
+function buildBlock(D,Ht){const w=D/2+22,R=D/2,sh=new THREE.Shape();sh.moveTo(-w,0);sh.lineTo(-R,0);sh.absarc(0,0,R,Math.PI,0,true);sh.lineTo(w,0);sh.lineTo(w,w);sh.lineTo(-w,w);sh.closePath();
+ const g=new THREE.ExtrudeGeometry(sh,{depth:Ht,bevelEnabled:false,curveSegments:36});g.rotateX(-Math.PI/2);g.translate(0,-Ht,0);blk.geometry.dispose();blk.geometry=g;blk.scale.set(1,1,1)}
+const v3=new THREE.Vector3(),pr=(x,y,z)=>{v3.set(x,y,z||0).project(cam);return[(v3.x+1)/2*W,(1-v3.y)/2*H]};
+let dr=null,fo=0,lt=performance.now();
+w1.addEventListener('pointerdown',e=>{dr=[e.clientX,e.clientY];w1.setPointerCapture(e.pointerId);w1.style.cursor='grabbing'});
+w1.addEventListener('pointermove',e=>{if(!dr)return;az-=(e.clientX-dr[0])*.008;el=Math.max(-.2,Math.min(1.2,el+(e.clientY-dr[1])*.006));dr=[e.clientX,e.clientY]});
+const up=()=>{dr=null;w1.style.cursor='grab'};w1.addEventListener('pointerup',up);w1.addEventListener('pointercancel',up);
+// throttle slider
+SL.push(['thr','Throttle','%',0,100,5]);S.thr=60;
+$('sl').insertAdjacentHTML('beforeend','<label id="r_thr"><span>Throttle / ลิ้นปีกผีเสื้อ (0% = เครื่องไม่ทำงาน): <b id="v_thr"></b> %</span><input type="range" id="i_thr" min="0" max="100" step="5" value="60"></label>');
+$('i_thr').oninput=e=>{S.thr=+e.target.value;upd()};
+const _sm=setM;setM=function(m){_sm(m);$('r_thr').classList.toggle('hide',m!=='sim')};
+draw=function(){
+ const now=performance.now(),dt=Math.min(.05,(now-lt)/1000);lt=now;fo+=dt*90;
+ const g=geo(),ph=phi%720,D=S.D,Rp=D/2-1,x=g.x,hc=g.hc,r=g.r,l=g.l,yT=-(hc+x),cyY=-(hc+25+l+r),th=g.th;
+ const w=D/2+22,xv=D*.25,vr=D*.11,ri=Math.max(8,D*.14),Ht=hc+S.L+30,xi=-(w+45),xe=w+40;
+ setCam();
+ const key=D+'|'+S.L+'|'+S.CR;if(key!==bkey){bkey=key;buildBlock(D,Ht)}
+ const ia=ph<180,ea=ph>=540;
+ let col=new THREE.Color(0x3b82f6),op=.55;
+ if(ph>=180&&ph<360){const t=(ph-180)/180,rich=Math.min(1,Math.max(0,(18-S.AFR)/8));col.lerp(new THREE.Color(0xf97316),t*(.3+.6*rich))}
+ else if(ph>=360&&ph<540){col.set(0xef4444);op=.75-.35*(ph-360)/180}
+ else if(ph>=540){col.set(0x94a3b8);op=.35}
+ gas.material.color.copy(col);gas.material.opacity=op;gas.scale.set(Rp,hc+x,Rp);gas.position.y=-(hc+x)/2;
+ const cw=(w-D/2);[[cutL,-1],[cutR,1]].forEach(([m,s])=>{m.scale.set(cw,Ht,1);m.position.set(s*(D/2+cw/2),-Ht/2,.2)});
+ pg.position.y=yT-15;pis.scale.set(Rp,30,Rp);rgs.forEach(m=>{m.scale.set(Rp+.5,2.2,Rp+.5);m.position.y=m.userData});pdec.scale.set(Rp*.3,1,Rp*.3);pdec.position.set(0,-10,Rp+.3);pdc.scale.set(Rp*.1,1.2,Rp*.1);pdc.position.set(0,-10,Rp+.4);
+ head.scale.set(2*w,26,w);head.position.set(0,13,-w/2);plug.scale.set(4,30,4);plug.position.set(0,41,0);nut.scale.set(7,6,7);nut.position.set(0,28,0);
+ const liI=ia?7*Math.sin(Math.PI*ph/180):0,liE=ea?7*Math.sin(Math.PI*(ph-540)/180):0;
+ [[vsI,vdI,capI,-xv,liI,-1],[vsE,vdE,capE,xv,liE,1]].forEach(([s,d,cp,px,li,sg])=>{const al=.38,ax=sg*Math.sin(al),ay=Math.cos(al),dx=px-ax*(li+2.5),dy=-ay*(li+2.5);d.position.set(dx,dy,0);d.rotation.z=Math.atan2(-ax,ay);d.scale.set(vr*1.1,5,vr*1.1);link(s,dx,dy,dx+ax*36,dy+ay*36,2.5);link(cp,dx+ax*36,dy+ay*36,dx+ax*46,dy+ay*46,5)});
+ // intake system
+ link(pI[0],-xv,0,-xv,14,vr);link(pI[1],-xv,14,xi,14,ri);link(pI[2],xi,14,xi,84,ri);link(pI[3],xi,84,xi,106,ri*1.35);
+ eI[0].position.set(-xv,14,0);eI[0].scale.set(vr,vr,vr);eI[1].position.set(xi,14,0);eI[1].scale.set(ri,ri,ri);
+ const rt=ri*1.35,ang=S.thr/100*Math.PI/2*.95;plate.position.set(xi,95,0);plate.scale.set(rt*.96,1.6,rt*.96);plate.rotation.z=ang;shaft.position.set(xi,95,-rt*.5);shaft.scale.set(2,rt*1.1,2);
+ fg.position.set(xi,106,0);
+ // exhaust system
+ link(pE[0],xv,0,xv,14,vr);link(pE[1],xv,14,xe,14,ri);link(pE[2],xe,14,xe,-45,ri);link(pE[3],xe,-45,xe+90,-45,ri);
+ eE[0].position.set(xv,14,0);eE[0].scale.set(vr,vr,vr);eE[1].position.set(xe,14,0);eE[1].scale.set(ri,ri,ri);eE[2].position.set(xe,-45,0);eE[2].scale.set(ri,ri,ri);
+ em.emissive.setHex(ea?0x7c2d12:0);
+ // flowing air / exhaust gas
+ const pi_=[[xi,150],[xi,14],[-xv,14],[-xv,-3]],pe_=[[xv,-3],[xv,14],[xe,14],[xe,-45],[xe+90,-45]],sz=2.5+2.5*S.thr/100;
+ paI.forEach((m,i)=>{m.visible=ia&&S.thr>0;if(m.visible){const p=along(pi_,fo+i*40);m.position.set(p[0],p[1],-ri*.3);m.scale.set(sz,sz,sz)}});
+ paE.forEach((m,i)=>{m.visible=ea;if(m.visible){const p=along(pe_,fo+i*40);m.position.set(p[0],p[1],-ri*.3);m.scale.set(4,4,4)}});
+ // crank
+ const ppY=yT-25,cpX=r*Math.sin(th),cpY=cyY+r*Math.cos(th);
+ link(rod,0,ppY,cpX,cpY,5);disc.position.set(0,cyY,-14);disc.scale.set(r,14,r);cpin.position.set(cpX,cpY,-7);cpin.scale.set(7,28,7);ppin.position.set(0,ppY,0);ppin.scale.set(5,Rp*1.2,5);cwt.position.set(0,cyY,-22);cwt.rotation.z=Math.PI-th;cwt.scale.set(r*1.12,r*1.12,1);cjr.position.set(0,cyY,-7);cjr.scale.set(8,30,8);
+ const fl=ph>=358&&ph<470;flame.visible=fl;if(fl){const k=Math.min(1,(ph-358)/40);flame.scale.set(Rp*.8*k,Math.max(1,Math.min(Rp*.8,(hc+x)/2.2))*k,Rp*.8*k);flame.position.y=-(hc+x)/2;flame.material.opacity=.8*(1-(ph-358)/112)}
+ const hlOn=hold==='TDC'&&goal===null&&x<.3;hl.visible=hlOn;hl.scale.set(Rp+1,hc+x,Rp+1);hl.position.y=-(hc+x)/2;
+ R1.render(scn,cam);
+ const hv=[head,plug];hv.forEach(m=>m.visible=false);R2.render(scn,cam2);hv.forEach(m=>m.visible=true);
+ // overlay (1080p-scaled)
+ const c=cx;c.setTransform(K,0,0,K,0,0);c.clearRect(0,0,W,H);c.strokeStyle=c.fillStyle='#ca8a04';c.lineWidth=2;c.font='bold 13px sans-serif';
+ let a=pr(-D/2,64),b=pr(D/2,64);arr(c,a[0],a[1],b[0],b[1]);c.textAlign='center';c.fillText('Bore '+D+' mm',(a[0]+b[0])/2,a[1]-7);
+ const yTd=-hc,yBd=-(hc+S.L),xd=-(w+25);
+ a=pr(xd,yTd);b=pr(xd,yBd);arr(c,a[0],a[1],b[0],b[1]);c.textAlign='right';c.fillText('Stroke '+S.L+' mm',a[0]-8,(a[1]+b[1])/2);
+ c.setLineDash([5,4]);[[yTd,'TDC'],[yBd,'BDC']].forEach(([y,t])=>{a=pr(-(w+40),y);b=pr(w+10,y);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.setLineDash([]);c.textAlign='right';c.fillText(t,a[0]-4,a[1]+4);c.setLineDash([5,4])});c.setLineDash([]);
+ const dn=(ph<180)||(ph>=360&&ph<540),ym=yT-15,p1=pr(-D/2-12,ym+(dn?28:-28),D/2+30),p2=pr(-D/2-12,ym+(dn?-28:28),D/2+30);
+ c.strokeStyle=c.fillStyle='#16a34a';c.lineWidth=7;c.beginPath();c.moveTo(p1[0],p1[1]);c.lineTo(p2[0],p2[1]);c.stroke();
+ const aa=Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);c.beginPath();c.moveTo(p2[0],p2[1]);c.lineTo(p2[0]-18*Math.cos(aa-.45),p2[1]-18*Math.sin(aa-.45));c.lineTo(p2[0]-18*Math.cos(aa+.45),p2[1]-18*Math.sin(aa+.45));c.fill();
+ c.strokeStyle=c.fillStyle='#22c55e';c.lineWidth=6;c.beginPath();{const R=r*1.45;let e=null,pv=null;for(let k=0;k<=24;k++){const t=(100+k*6.5)*Math.PI/180,q=pr(R*Math.sin(t),cyY+R*Math.cos(t),12);if(k===0)c.moveTo(q[0],q[1]);else c.lineTo(q[0],q[1]);pv=e;e=q}c.stroke();const a2=Math.atan2(e[1]-pv[1],e[0]-pv[0]);c.beginPath();c.moveTo(e[0]+14*Math.cos(a2),e[1]+14*Math.sin(a2));c.lineTo(e[0]+9*Math.cos(a2+2.2),e[1]+9*Math.sin(a2+2.2));c.lineTo(e[0]+9*Math.cos(a2-2.2),e[1]+9*Math.sin(a2-2.2));c.fill()}
+ if(ia){c.strokeStyle=c.fillStyle='#0ea5e9';c.lineWidth=6;const b1=pr(-(w+36),28),b2=pr(-(w+8),28);c.beginPath();c.moveTo(b1[0],b1[1]);c.lineTo(b2[0],b2[1]);c.stroke();c.beginPath();c.moveTo(b2[0]+14,b2[1]);c.lineTo(b2[0]-4,b2[1]-9);c.lineTo(b2[0]-4,b2[1]+9);c.fill()}
+ c.font='bold 11px sans-serif';c.textAlign='center';c.fillStyle='#0369a1';a=pr(xi,170);c.fillText('กรองอากาศ',a[0],a[1]);a=pr(xi-ri-6,95);c.textAlign='right';c.fillText('ลิ้นปีกผีเสื้อ',a[0],a[1]+4);a=pr(xi-ri-6,45);c.fillText('ท่อร่วมไอดี',a[0],a[1]);
+ $('rW').textContent=(run&&goal===null&&S.thr===0)?'⚠ ลิ้นปีกผีเสื้อปิด — เครื่องยนต์ไม่ทำงาน เลื่อน Throttle เพื่อเปิด':(S.thr===0?'ลิ้นปีกผีเสื้อปิดอยู่ (0%) เครื่องยนต์จะไม่เดินเมื่อกด START':'');c.fillStyle='#475569';c.textAlign='left';a=pr(xe+8,14);c.fillText('ท่อร่วมไอเสีย',a[0],a[1]-8);
+ if(hlOn){c.fillStyle='#ca8a04';c.font='bold 13px sans-serif';c.textAlign='center';a=pr(0,96);c.fillText('ห้องเผาไหม้ = Clearance Volume',a[0],a[1])}
+ const cc=C(),V=(cc.Vc+cc.A*x)/1000,nm=[['INTAKE','ดูด'],['COMPRESSION','อัด'],['POWER','ระเบิด'],['EXHAUST','คาย']][Math.floor(ph/180)%4];
+ $('rS').textContent=nm[0]+' / '+nm[1];$('rA').textContent=f(ph,0)+'° / 720°';
+ $('rX').textContent=f(x,1)+' mm จาก TDC';$('rV').textContent=f(V)+' cc/สูบ';$('mk').style.left=(x/S.L*100)+'%';
+ const atT=x<.05,atB=x>S.L-.05;
+ $('rT').textContent=atT?`TDC: ตำแหน่ง 0 mm · V = Clearance Volume = ${f(cc.Vc/1000)} cc`:atB?`BDC: ระยะ = Stroke = ${S.L} mm · V = Vs + Vc = ${f(cc.Vmax/1000)} cc`:`Vc = ${f(cc.Vc/1000)} cc · Vs = ${f(cc.Vs/1000)} cc · CR = ${f(S.CR,1)}:1 · AFR = ${f(S.AFR,1)}:1`;
+};
+drawTop=function(){const t=tx,r=S.D/2*1.6;t.setTransform(3,0,0,3,0,0);t.clearRect(0,0,TW,TH);t.strokeStyle=t.fillStyle='#ca8a04';t.lineWidth=2;t.font='bold 12px sans-serif';t.textAlign='center';arr(t,100-r,206,100+r,206);t.fillText('Bore = '+S.D+' mm',100,219);t.font='10px sans-serif';t.fillStyle='#0f172a';t.fillText('ฟ้า=ไอดี  เทา=ไอเสีย',100,14)};
+upd();draw();
+})()}
+</script></body></html>
